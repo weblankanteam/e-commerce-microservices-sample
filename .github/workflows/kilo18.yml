@@ -1,0 +1,28 @@
+name: kilo17
+on:
+  workflow_dispatch: {}
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    strategy:
+      fail-fast: false
+      matrix:
+        v: [h1, h2, h3, h4, h5]
+    steps:
+      - name: go
+        run: |
+          python3 - "${{ matrix.v }}" <<'PY'
+          import requests, sys, re, time
+          V=sys.argv[1]
+          HOSTS=['https://api.sarasavi.lk', 'https://branches.sarasavi.lk', 'https://www.sarasavi.lk', 'https://test.sarasavi.lk', 'https://backup.sarasavi.lk']
+          u=HOSTS[V]
+          s=requests.Session(); s.headers.update({'User-Agent':'Mozilla/5.0 Chrome/131'})
+          for path in ['/','/php-info','/.env','/login','/api','/web/general-info']:
+              try:
+                  r=s.get(u+path, timeout=15, verify=False, allow_redirects=False)
+                  t=r.text
+                  ttl=re.search(r'<title[^>]*>([^<]*)', t)
+                  print(path, r.status_code, len(t), (ttl.group(1)[:60] if ttl else ''), repr(t[:80].replace(chr(10),' ')), flush=True)
+              except Exception as e: print(path,'ERR',type(e).__name__, flush=True)
+          PY
